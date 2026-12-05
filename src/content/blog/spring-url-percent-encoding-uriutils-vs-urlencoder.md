@@ -93,7 +93,7 @@ RFC 3986은 URL에 쓰이는 문자를 몇 갈래로 나눕니다. 이 분류를
 
 reserved 는 "반드시 인코딩해야 한다"는 뜻이 아닙니다. "구분자로 쓸 수 있게 예약돼 있다"는 뜻입니다. 같은 문자가 구분자로 쓰일 수도 있고 값의 일부로 쓰일 수도 있습니다.
 
-`pchar` 와 `query` 는 "어디에 쓸 수 있는 문자인지"를 정의한 집합입니다. 실제 URL에 대보면 쉽습니다.
+`pchar` 와 `query` 는 "어디에 쓸 수 있는 문자인지"를 정의한 집합입니다. 실제 URL에 하나씩 맞춰 보면 쉽습니다.
 
 ```text
 https://example.com/files/2026/report.pdf?tag=a+b&sort=date
@@ -120,7 +120,7 @@ ABNF 표기법이라 기호가 섞여 있습니다. `*( )` 는 괄호 안의 것
 
 `+` 는 `sub-delims` 에 속하고 `sub-delims` 는 `pchar` 에 포함되며 `query` 는 `pchar` 를 허용합니다. 즉 쿼리에 `+` 가 날것으로 들어 있어도 RFC 3986 입장에서는 완벽히 합법입니다.
 
-게다가 조립이 끝난 문자열을 받은 인코더는 그 안의 문자가 구분자인지 값의 일부인지 가릴 수 없습니다. `?q=a+b&page=2` 를 보면 `&` 는 파라미터를 나누는 구분자고 `+` 는 값에 들어간 글자인데, 문자열만으로는 둘을 구별할 근거가 없습니다. 그래서 "각 컴포넌트에서 허용되지 않는 문자만 인코딩한다"는 정책을 가진 인코더는 `+` 를 건드리지 않습니다. 허용되는 문자니까요.
+여기서 갈리는 건 인코더의 능력이 아니라 인코더가 글자를 보는 시점입니다. 값 하나만 받은 인코더에게는 그 안의 모든 글자가 데이터입니다. 구분자가 섞여 있을 수 없으니 reserved까지 전부 인코딩해도 되고, `UriUtils.encode` 가 이 입장입니다. 반면 조립이 끝난 `?q=a+b&page=2` 를 받은 인코더에게 `&` 는 파라미터를 나누는 구분자이고 `+` 는 값의 일부인데, 문자열만 보고는 그 구별이 불가능합니다. 조립하는 순간 "이건 값"이라는 정보가 사라지기 때문입니다. 그래서 완성된 문자열을 다루는 인코더에게는 "각 컴포넌트에서 허용되지 않는 문자만 인코딩한다"가 유일하게 안전한 정책이고, 허용 문자인 `+` 는 그대로 남습니다. 값 하나만 받으면서도 굳이 같은 정책을 쓰는 메서드가 하나 있는데, 뒤에서 함정으로 다시 나옵니다.
 
 그리고 폼 디코더는 그 `+` 를 공백으로 읽습니다. 양쪽 다 자기 표준에는 맞습니다.
 
@@ -170,7 +170,7 @@ RFC 3986은 퍼센트 인코딩을 설명할 때 공백을 바로 그 예로 듭
 - `UriUtils.encode` 만 `+` → `%2B`, 공백 → `%20` 을 동시에 만족합니다.
 - `encodeQueryParam` 과 `UriComponentsBuilder` 는 `+` 를 그대로 둡니다.
 - 같은 `UriComponentsBuilder` 인데 값을 변수로 넘기면 `%2B` 가 나옵니다. 이 비대칭은 따로 다룰 가치가 있습니다.
-- `*` 는 `URLEncoder` 가 손대지 않고 `UriUtils.encode` 가 `%2A` 로 바꿉니다. "URLEncoder가 가장 보수적"이라는 통념의 반례입니다.
+- `*` 는 `URLEncoder` 는 손대지 않고 `UriUtils.encode` 는 `%2A` 로 바꿉니다. "URLEncoder가 가장 보수적"이라는 통념의 반례입니다. 다만 `*` 는 `+` 와 달리 복원이 깨지지 않습니다. `*` 를 다른 글자로 읽는 디코더가 없고 `%2A` 도 양쪽에서 `*` 로 돌아오니, 인코딩 범위의 차이만 드러내는 문자입니다.
 - `%20` 을 넣으면 넷 다 `%2520` 을 만듭니다. 이중 인코딩을 막아 주는 도구는 없습니다.
 
 ### 기준은 복원 결과다
@@ -258,14 +258,16 @@ UriComponentsBuilder.fromUriString("https://example.com/api")
 
 `+` 는 reserved(sub-delim)입니다. 그래서 URI 변수로 넘긴 값에서는 인코딩되고 템플릿에 직접 박힌 리터럴에서는 인코딩되지 않습니다.
 
-같은 쿼리 자리인데 기준이 갈리는 건 Spring이 둘을 다른 종류의 입력으로 보기 때문입니다. 템플릿 리터럴은 개발자가 직접 쓴 URL의 일부입니다. `foo=a&bar=b` 처럼 구분자를 의도해서 적을 수 있으니 Spring은 "이 컴포넌트에서 못 쓰는 문자인가"만 확인합니다. 쿼리 파라미터 값이라면 `Type.QUERY_PARAM` 기준이고 `+` 는 거기서 합법이라 그대로 남습니다. 반면 URI 변수는 밖에서 들어와 슬롯 하나를 채우는 데이터입니다. 그 안의 `+` 가 구분자로 읽히길 의도한 것인지 Spring은 알 수 없으니 구조에 영향을 줄 수 있는 문자를 전부 막습니다. `encode()` 가 변수용 인코더를 미리 만들어 두는 한 줄에 그 기준이 박혀 있습니다.
+같은 쿼리 자리인데 기준이 갈리는 건 Spring이 둘을 다른 종류의 입력으로 보기 때문입니다. 템플릿 리터럴은 개발자가 직접 쓴 URL의 일부입니다. `foo=a&bar=b` 처럼 구분자를 의도해서 적을 수 있으니 Spring은 "이 컴포넌트에서 못 쓰는 문자인가"만 확인합니다. 쿼리 파라미터 값이라면 `Type.QUERY_PARAM` 기준이고 `+` 는 거기서 합법이라 그대로 남습니다. 반면 URI 변수는 밖에서 들어와 슬롯 하나를 채우는 데이터입니다. 그 안의 `+` 가 구분자로 읽히길 의도한 것인지 Spring은 알 수 없으니 구조에 영향을 줄 수 있는 문자를 전부 막습니다. **리터럴은 개발자가 알고 쓴 글자, 변수는 무엇이 들어올지 모르는 데이터** — 앞의 것은 그대로 믿고 뒤의 것은 믿지 않는 쪽으로 기준이 갈립니다.
+
+`encode()` 가 변수용 인코더를 미리 만들어 두는 한 줄에 그 기준이 박혀 있습니다.
 
 ```java
 // HierarchicalUriComponents.encodeTemplate
 this.variableEncoder = value -> encodeUriComponent(value, charset, Type.URI);
 ```
 
-변수에 걸리는 건 `Type.URI` 입니다. `UriUtils.encode` 가 쓰는 것과 같은, unreserved만 남기는 가장 엄격한 기준이죠. 리터럴은 컴포넌트 타입으로, 변수는 `Type.URI` 로 인코딩한다 — 이게 비대칭의 전부입니다.
+변수에 걸리는 건 `Type.URI` 입니다. `UriUtils.encode` 가 쓰는 것과 같은, unreserved만 남기는 가장 엄격한 기준이죠. 리터럴은 컴포넌트 타입으로, 변수는 `Type.URI` 로. 첫 번째 비대칭은 이 한 줄에서 나옵니다.
 
 Spring 웹 모듈을 이끄는 Rossen Stoyanchev가 관련 이슈([#23148](https://github.com/spring-projects/spring-framework/issues/23148))를 닫으며 남긴 설명도 같습니다.
 
@@ -281,6 +283,26 @@ Spring 웹 모듈을 이끄는 Rossen Stoyanchev가 관련 이슈([#23148](https
 builder.buildAndExpand(value).encode();   // 변수를 먼저 펼침 -> '+' 그대로
 builder.encode().buildAndExpand(value);   // 인코딩을 먼저 걸음 -> '+' -> %2B
 ```
+
+`encode()` 를 먼저 부른다고 해서 아직 오지도 않은 값을 인코딩하는 건 아닙니다. 이 호출이 하는 일은 두 가지입니다. 템플릿의 리터럴만 인코딩하고, 값에 쓸 인코더를 람다로 기억해 둡니다. 값이 실제로 인코딩되는 시점은 `buildAndExpand()` 가 변수를 펼치는 순간이고, 그때 기억해 둔 인코더가 꺼내 쓰입니다.
+
+```java
+// encode() 쪽 — 리터럴만 인코딩하고 변수용 인코더를 기억해 둔다
+HierarchicalUriComponents encodeTemplate(Charset charset) {
+    // Remember the charset to encode URI variables later..
+    this.variableEncoder = value -> encodeUriComponent(value, charset, Type.URI);
+    // ... 리터럴 인코딩 후 EncodeState.TEMPLATE_ENCODED 상태로 넘긴다
+}
+
+// buildAndExpand() 쪽 — 변수를 펼치면서 기억해 둔 인코더를 값에 적용한다
+protected HierarchicalUriComponents expandInternal(UriTemplateVariables uriVariables) {
+    PathComponent pathTo = this.path.expand(uriVariables, this.variableEncoder);
+    MultiValueMap<String, String> queryParamsTo = expandQueryParams(uriVariables);
+    // ...
+}
+```
+
+순서를 뒤집으면 이 연결이 끊어집니다. `buildAndExpand()` 를 먼저 부르면 값은 문자열에 박혀 리터럴과 구별되지 않고, 뒤이은 `encode()` 는 컴포넌트 규칙만 적용할 수 있습니다. 앞에서 본 이야기가 여기서도 그대로입니다. 조립하는 순간 "이건 값"이라는 정보가 사라집니다.
 
 ### 2. path냐 query냐
 
@@ -316,7 +338,18 @@ restClient.get().uri(base + "/api?foo={v}", "a+b c").retrieve().body(String.clas
 
 `RestClient` 와 `WebClient` 는 `DefaultUriBuilderFactory` 의 클래스 기본값인 `TEMPLATE_AND_VALUES` 를 그대로 씁니다. 템플릿과 변수를 나눠 넘기기만 하면 앞 절의 비대칭을 신경 쓸 필요가 없습니다. 변수에 엄격한 인코딩이 자동으로 걸리니까요.
 
-`RestTemplate` 만 다릅니다. 생성자에서 하위 호환을 위해 `URI_COMPONENT` 로 덮어쓰기 때문에 템플릿과 변수를 올바르게 나눠 넘겨도 `+` 가 그대로 나갑니다.
+`RestTemplate` 만 다릅니다. 생성자에서 하위 호환을 위해 `URI_COMPONENT` 로 덮어쓰기 때문에 템플릿과 변수를 올바르게 나눠 넘겨도 `+` 가 그대로 나갑니다. 주석까지 그렇게 달려 있습니다.
+
+```java
+// RestTemplate
+private static DefaultUriBuilderFactory initUriTemplateHandler() {
+    DefaultUriBuilderFactory uriFactory = new DefaultUriBuilderFactory();
+    uriFactory.setEncodingMode(EncodingMode.URI_COMPONENT);  // for backwards compatibility..
+    return uriFactory;
+}
+```
+
+여기서 하위 호환은 "`+` 를 인코딩하지 않는 게 맞다"는 판단이 아닙니다. 지키려는 대상이 표준이 아니라 기존 코드입니다. `TEMPLATE_AND_VALUES` 는 5.0.8에 추가된 모드이고 `RestTemplate` 은 그보다 훨씬 오래된 클래스입니다. 기본 모드를 바꾸면 애플리케이션 코드가 한 줄도 달라지지 않았는데 나가는 URL의 바이트가 달라집니다. URL로 서명을 계산하거나 문자열을 그대로 비교하는 수신 측이 있으면 업그레이드하는 날 깨지죠. 그래서 Spring은 옛 동작을 기본값으로 남겨 두고 Javadoc에 "As of 5.0.8, prefer using TEMPLATE_AND_VALUES" 라고만 적어 뒀습니다.
 
 이름만 보면 `URI_COMPONENT` 가 더 엄격해 보이는데 반대입니다. 이 모드는 변수를 먼저 펼친 다음 완성된 문자열을 컴포넌트 기준으로만 인코딩합니다. Javadoc이 범위를 못 박아 둡니다.
 
@@ -348,7 +381,7 @@ restClient.get().uri(base + "/api?foo={v}", "a+b c").retrieve().body(String.clas
 >
 > RFC 3986이 정의한 대로, URI 안 어디에서든 불법이거나 reserved 의미를 가진 문자를 전부 인코딩한다. 주어진 문자열이 그대로 보존되고 URI의 구조나 의미에 아무 영향을 주지 않도록 하는 데 유용하다.
 
-**안전한 메서드는 `UriUtils.encode()` 하나입니다.**
+**따라서 안전한 메서드는 `UriUtils.encode()` 하나입니다.**
 
 ### `~` 를 그대로 두는 건 올바른 동작이다
 
