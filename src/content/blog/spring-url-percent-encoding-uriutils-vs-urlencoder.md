@@ -8,15 +8,13 @@ subcategory: 'Spring'
 tags: ['url-encoding', 'percent-encoding', 'uriutils', 'urlencoder', 'uricomponentsbuilder', 'rfc-3986', 'rest-client', 'spring', 'java']
 ---
 
-## 서론
+## 쿼리 파라미터 값에 `+` 가 들어 있으면 어떻게 될까
 
-서버 간 API 호출에서 쿼리 파라미터 값에 `+` 가 들어가 있으면 URL 인코딩은 어떻게 될까요?
-
-실무에서 이 상황을 만났습니다. Spring 표준 도구인 `UriComponentsBuilder` 로 URL을 만들어 보냈는데, 수신 측 로그에는 `+` 가 **공백으로 바뀌어** 찍혀 있었습니다.
+서버 간 API 호출에서 실제로 겪은 일입니다. Spring 표준 도구인 `UriComponentsBuilder` 로 URL을 만들어 보냈는데, 수신 측 로그에는 `+` 가 **공백으로 바뀌어** 찍혀 있었습니다.
 
 처음엔 제가 인코딩을 빠뜨린 줄 알았습니다. 그런데 소스를 따라가 보니 `UriComponentsBuilder` 는 제대로 동작하고 있었습니다. RFC 3986을 충실히 따랐기 때문에 `+` 를 건드리지 않은 거였죠.
 
-수신 측은 RFC 3986이 아닌 다른 표준으로 디코딩하고 있었습니다. 그리고 그 "다른 표준"은 RFC 3986보다 10년 먼저 세상에 깔린 것이었습니다.
+수신 측은 RFC 3986이 아닌 다른 표준으로 디코딩하고 있었습니다. 그 다른 표준은 HTML 2.0 규격인 [RFC 1866](https://www.rfc-editor.org/rfc/rfc1866.txt)이 1995년에 정한 `application/x-www-form-urlencoded`, 흔히 폼 인코딩이라고 부르는 방식입니다. 현행 URI 표준인 RFC 3986보다 10년 먼저 웹에 깔린 쪽이죠.
 
 이 글은 그때 `UriComponentsBuilder` · `java.net.URLEncoder` · `UriUtils` 사이에서 고민했던 내용을 정리한 것입니다. 기준은 Spring 6.2.8 + Java 25 환경에서 실행한 결과입니다.
 
@@ -74,11 +72,11 @@ Spring이 뭔가 잘못 만든 거라고 생각하면 이 동작은 끝까지 �
 
 1995년에 HTML 폼이 이 방식을 쓰기 시작했고 이후 10년간 웹 서버와 프레임워크들이 쿼리 문자열 파서의 기본 동작으로 이걸 구현했습니다. RFC 3986이 나온 건 2005년입니다. 문서상의 표준은 RFC 3986이지만 실제로 깔려 있는 디팩토 표준은 1995년 폼 인코딩입니다. 지금도 [WHATWG URL Standard](https://url.spec.whatwg.org/#application/x-www-form-urlencoded)가 폼 인코딩을 따로 규정하고 있고 브라우저와 서버가 그걸 씁니다.
 
-그래서 이런 역설이 생깁니다. 표준을 가장 충실히 따르는 도구가 현실에서는 오히려 깨지는 경우가 생깁니다.
+그래서 이런 역설이 생깁니다. 현행 표준인 RFC 3986을 가장 충실히 따르는 도구가 현실에서는 오히려 깨지는 경우가 생깁니다.
 
 ### RFC 3986의 문자 분류
 
-RFC 3986은 URL에 쓰이는 문자를 몇 갈래로 나눕니다. 이 분류를 알면 도구들의 차이가 바로 설명됩니다. 아래에서 **컴포넌트**는 `scheme` · `authority`(호스트·포트) · `path` · `query` · `fragment` 처럼 URL을 이루는 큰 조각을 말합니다.
+RFC 3986은 URL에 쓰이는 문자를 몇 갈래로 나눕니다. 이 분류를 알면 도구들의 차이가 바로 설명됩니다. 아래에서 **컴포넌트**는 `scheme` · `authority`(호스트·포트) · `path` · `query` · `fragment` 처럼 URL을 이루는 큰 조각을 말합니다. **세그먼트**는 그보다 작은 단위로, `path` 컴포넌트를 `/` 로 자른 조각 하나하나입니다. `/files/2026/report.pdf` 는 `path` 컴포넌트 하나에 세그먼트 셋(`files` · `2026` · `report.pdf`)인 셈입니다.
 
 | 분류 | 포함 문자 | 뜻 |
 |---|---|---|
@@ -120,7 +118,14 @@ ABNF 표기법이라 기호가 섞여 있습니다. `*( )` 는 괄호 안의 것
 
 `+` 는 `sub-delims` 에 속하고 `sub-delims` 는 `pchar` 에 포함되며 `query` 는 `pchar` 를 허용합니다. 즉 쿼리에 `+` 가 날것으로 들어 있어도 RFC 3986 입장에서는 완벽히 합법입니다.
 
-여기서 갈리는 건 인코더의 능력이 아니라 인코더가 글자를 보는 시점입니다. 값 하나만 받은 인코더에게는 그 안의 모든 글자가 데이터입니다. 구분자가 섞여 있을 수 없으니 reserved까지 전부 인코딩해도 되고, `UriUtils.encode` 가 이 입장입니다. 반면 조립이 끝난 `?q=a+b&page=2` 를 받은 인코더에게 `&` 는 파라미터를 나누는 구분자이고 `+` 는 값의 일부인데, 문자열만 보고는 그 구별이 불가능합니다. 조립하는 순간 "이건 값"이라는 정보가 사라지기 때문입니다. 그래서 완성된 문자열을 다루는 인코더에게는 "각 컴포넌트에서 허용되지 않는 문자만 인코딩한다"가 유일하게 안전한 정책이고, 허용 문자인 `+` 는 그대로 남습니다. 값 하나만 받으면서도 굳이 같은 정책을 쓰는 메서드가 하나 있는데, 뒤에서 함정으로 다시 나옵니다.
+여기서 갈리는 건 인코더의 능력이 아니라 인코더가 글자를 보는 시점입니다. **조립**은 키와 값에 `?` `&` `=` 같은 구분자를 붙여 URL 문자열 하나로 합치는 일을 말합니다. 인코더가 조립 전에 끼어드는지 조립 후에 끼어드는지가 갈림길입니다.
+
+```text
+조립 전   "a+b" 와 "2" 를 값으로 각각 따로 받는다    받은 글자는 전부 값이다
+조립 후   "?q=a+b&page=2" 문자열 하나를 받는다       어디까지가 값인지 남아 있지 않다
+```
+
+값 하나만 받은 인코더에게는 그 안의 모든 글자가 데이터입니다. 구분자가 섞여 있을 수 없으니 reserved까지 전부 인코딩해도 되고, `UriUtils.encode` 가 이 입장입니다. 반면 조립이 끝난 `?q=a+b&page=2` 를 받은 인코더에게 `&` 는 파라미터를 나누는 구분자이고 `+` 는 값의 일부인데, 문자열만 보고는 그 구별이 불가능합니다. 조립하는 순간 "이건 값"이라는 정보가 사라지기 때문입니다. 여기서 `&` 까지 `%26` 으로 바꿔 버리면 개발자가 의도해서 적은 파라미터 경계가 사라집니다. 그래서 완성된 문자열을 다루는 인코더에게는 "각 컴포넌트에서 허용되지 않는 문자만 인코딩한다"가 유일하게 안전한 정책이고, 허용 문자인 `+` 는 그대로 남습니다. 값 하나만 받으면서도 굳이 같은 정책을 쓰는 메서드가 하나 있는데, 뒤에서 함정으로 다시 나옵니다.
 
 그리고 폼 디코더는 그 `+` 를 공백으로 읽습니다. 양쪽 다 자기 표준에는 맞습니다.
 
@@ -190,6 +195,8 @@ RFC 3986은 퍼센트 인코딩을 설명할 때 공백을 바로 그 예로 듭
 
 차이는 각 도구가 다른 표준을 구현했거나 같은 표준을 다른 범위로 적용하기 때문입니다.
 
+이건 인코더 쪽 이야기입니다. 디코더는 `%XX` 를 바이트로 되돌리고 나머지 글자는 그대로 두면 할 일이 끝나서 두 표준이 요구하는 동작이 사실상 같습니다. 갈리는 건 `+` 한 글자, 폼 디코더가 그걸 공백으로 읽는다는 것뿐입니다. 그래서 받는 쪽은 사실상 두 종류로만 나뉘고, 보내는 쪽에서 `+` 와 공백을 퍼센트 인코딩해 두면 어느 쪽에 도착하든 같은 값이 나옵니다.
+
 | 도구 | 따르는 표준 | 인코딩 범위 |
 |---|---|---|
 | [`URLEncoder`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URLEncoder.html) | `x-www-form-urlencoded` (폼) | 영숫자와 `.` `-` `*` `_` 외 전부. 공백은 `+` |
@@ -258,6 +265,8 @@ UriComponentsBuilder.fromUriString("https://example.com/api")
 
 `+` 는 reserved(sub-delim)입니다. 그래서 URI 변수로 넘긴 값에서는 인코딩되고 템플릿에 직접 박힌 리터럴에서는 인코딩되지 않습니다.
 
+여기서 **리터럴**은 URI 템플릿에서 `{v}` 같은 플레이스홀더를 뺀 나머지, 개발자가 문자 그대로 적어 넣은 부분입니다. 위 (2)번 코드가 만드는 템플릿은 `https://example.com/api?foo={v}` 이고 `{v}` 하나만 변수, 앞의 전부가 리터럴입니다. (1)번은 플레이스홀더가 없으니 값까지 포함한 `https://example.com/api?foo=a+b c` 전체가 리터럴입니다.
+
 같은 쿼리 자리인데 기준이 갈리는 건 Spring이 둘을 다른 종류의 입력으로 보기 때문입니다. 템플릿 리터럴은 개발자가 직접 쓴 URL의 일부입니다. `foo=a&bar=b` 처럼 구분자를 의도해서 적을 수 있으니 Spring은 "이 컴포넌트에서 못 쓰는 문자인가"만 확인합니다. 쿼리 파라미터 값이라면 `Type.QUERY_PARAM` 기준이고 `+` 는 거기서 합법이라 그대로 남습니다. 반면 URI 변수는 밖에서 들어와 슬롯 하나를 채우는 데이터입니다. 그 안의 `+` 가 구분자로 읽히길 의도한 것인지 Spring은 알 수 없으니 구조에 영향을 줄 수 있는 문자를 전부 막습니다. **리터럴은 개발자가 알고 쓴 글자, 변수는 무엇이 들어올지 모르는 데이터** — 앞의 것은 그대로 믿고 뒤의 것은 믿지 않는 쪽으로 기준이 갈립니다.
 
 `encode()` 가 변수용 인코더를 미리 만들어 두는 한 줄에 그 기준이 박혀 있습니다.
@@ -284,25 +293,36 @@ builder.buildAndExpand(value).encode();   // 변수를 먼저 펼침 -> '+' 그�
 builder.encode().buildAndExpand(value);   // 인코딩을 먼저 걸음 -> '+' -> %2B
 ```
 
-`encode()` 를 먼저 부른다고 해서 아직 오지도 않은 값을 인코딩하는 건 아닙니다. 이 호출이 하는 일은 두 가지입니다. 템플릿의 리터럴만 인코딩하고, 값에 쓸 인코더를 람다로 기억해 둡니다. 값이 실제로 인코딩되는 시점은 `buildAndExpand()` 가 변수를 펼치는 순간이고, 그때 기억해 둔 인코더가 꺼내 쓰입니다.
+`encode()` 를 먼저 부른다고 해서 아직 오지도 않은 값을 인코딩하는 건 아닙니다. 이 호출이 하는 일은 두 가지입니다.
+
+1. 지금 손에 있는 리터럴을 인코딩한다. 기준은 컴포넌트 타입이다.
+2. 값에 쓸 인코더를 람다로 만들어 필드에 보관한다. 이때 기준이 `Type.URI` 로 고정된다.
+
+값이 실제로 인코딩되는 시점은 `buildAndExpand()` 가 `{v}` 자리에 값을 꽂는 순간입니다. 그때 2번에서 보관해 둔 람다를 꺼내 값에 적용합니다. 두 메서드가 `variableEncoder` 필드를 통해 이어져 있는 셈이죠.
 
 ```java
-// encode() 쪽 — 리터럴만 인코딩하고 변수용 인코더를 기억해 둔다
+// encode() 가 호출하는 메서드
 HierarchicalUriComponents encodeTemplate(Charset charset) {
     // Remember the charset to encode URI variables later..
-    this.variableEncoder = value -> encodeUriComponent(value, charset, Type.URI);
-    // ... 리터럴 인코딩 후 EncodeState.TEMPLATE_ENCODED 상태로 넘긴다
+    this.variableEncoder = value -> encodeUriComponent(value, charset, Type.URI);   // 2번: 인코더 보관
+
+    UriTemplateEncoder encoder = new UriTemplateEncoder(charset);                   // 1번: 여기부터 리터럴
+    PathComponent pathTo = this.path.encode(encoder);
+    MultiValueMap<String, String> queryParamsTo = encodeQueryParams(encoder);
+    // ... EncodeState.TEMPLATE_ENCODED 상태로 넘긴다
 }
 
-// buildAndExpand() 쪽 — 변수를 펼치면서 기억해 둔 인코더를 값에 적용한다
+// buildAndExpand() 가 호출하는 메서드
 protected HierarchicalUriComponents expandInternal(UriTemplateVariables uriVariables) {
-    PathComponent pathTo = this.path.expand(uriVariables, this.variableEncoder);
-    MultiValueMap<String, String> queryParamsTo = expandQueryParams(uriVariables);
+    PathComponent pathTo = this.path.expand(uriVariables, this.variableEncoder);    // 보관해 둔 인코더를 꺼내
+    MultiValueMap<String, String> queryParamsTo = expandQueryParams(uriVariables);  // 값에 적용한다
     // ...
 }
 ```
 
-순서를 뒤집으면 이 연결이 끊어집니다. `buildAndExpand()` 를 먼저 부르면 값은 문자열에 박혀 리터럴과 구별되지 않고, 뒤이은 `encode()` 는 컴포넌트 규칙만 적용할 수 있습니다. 앞에서 본 이야기가 여기서도 그대로입니다. 조립하는 순간 "이건 값"이라는 정보가 사라집니다.
+`expandQueryParams` 는 인자가 하나지만 안에서 같은 `this.variableEncoder` 를 꺼내 쿼리 값에 적용합니다. 쿼리 값이 `Type.URI` 로 인코딩되는 경로가 이쪽입니다.
+
+순서를 뒤집으면 이 연결이 끊어집니다. `buildAndExpand()` 를 먼저 부르면 값은 `{v}` 자리에 날것으로 꽂혀 문자열의 일부가 됩니다. 뒤이어 부르는 `encode()` 는 완성된 문자열을 받을 뿐이라 어디까지가 값이었는지 알 수 없고, 쓸 수 있는 기준은 컴포넌트 규칙(쿼리라면 `Type.QUERY_PARAM`)뿐입니다. `+` 는 거기서 합법이라 그대로 살아남습니다. 앞에서 본 조립 이야기가 여기서도 그대로입니다.
 
 ### 2. path냐 query냐
 
