@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" font-family="-apple-system, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <rect width="720" height="400" rx="12" fill="#f8fafc"/>
+  <text x="32" y="42" font-size="18" font-weight="700" fill="#0f172a">5중 구조의 단면 (전체 두께 3mm)</text>
+  <text x="32" y="78" font-size="13" fill="#475569">▲ 음식이 닿는 쪽</text>
+  <rect x="32" y="90" width="300" height="34" fill="#cbd5e1" stroke="#64748b"/>
+  <rect x="32" y="124" width="300" height="46" fill="#e2e8f0" stroke="#64748b"/>
+  <rect x="32" y="170" width="300" height="30" fill="#d97706" stroke="#64748b"/>
+  <rect x="32" y="200" width="300" height="46" fill="#e2e8f0" stroke="#64748b"/>
+  <rect x="32" y="246" width="300" height="34" fill="#94a3b8" stroke="#64748b"/>
+  <text x="32" y="304" font-size="13" fill="#475569">▼ 불이 닿는 쪽</text>
+  <g font-size="14" fill="#0f172a">
+    <text x="348" y="112"><tspan font-weight="700">316Ti 스테인리스</tspan> · 녹과 부식에 강한 표면</text>
+    <text x="348" y="152"><tspan font-weight="700">알루미늄</tspan> · 열을 옆으로 퍼뜨린다</text>
+    <text x="348" y="190"><tspan font-weight="700">구리 0.9mm</tspan> · 열을 가장 잘 옮긴다</text>
+    <text x="348" y="228"><tspan font-weight="700">알루미늄</tspan></text>
+    <text x="348" y="268"><tspan font-weight="700">430 스테인리스</tspan> · 자석에 붙어 인덕션에 반응</text>
+  </g>
+  <text x="32" y="344" font-size="14" font-weight="700" fill="#0f172a">열전도율 (W/mK)</text>
+  <g font-size="13" fill="#0f172a">
+    <text x="32" y="372">스테인리스 약 15</text><rect x="150" y="361" width="11" height="12" fill="#64748b"/>
+    <text x="200" y="372">알루미늄 약 237</text><rect x="312" y="361" width="118" height="12" fill="#94a3b8"/>
+    <text x="446" y="372">구리 약 400</text><rect x="530" y="361" width="170" height="12" fill="#d97706"/>
+  </g>
+</svg>
