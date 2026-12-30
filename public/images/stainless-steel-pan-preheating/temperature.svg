@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" font-family="-apple-system, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <rect width="720" height="320" rx="12" fill="#f8fafc"/>
+  <text x="32" y="40" font-size="18" font-weight="700" fill="#0f172a">팬 온도로 본 계란과 물방울</text>
+  <line x1="60" y1="250" x2="680" y2="250" stroke="#0f172a" stroke-width="2"/>
+  <g font-size="12" fill="#475569" text-anchor="middle" stroke="#0f172a">
+    <line x1="91" y1="246" x2="91" y2="254"/><line x1="246" y1="246" x2="246" y2="254"/><line x1="401" y1="246" x2="401" y2="254"/><line x1="556" y1="246" x2="556" y2="254"/><line x1="680" y1="246" x2="680" y2="254"/>
+  </g>
+  <g font-size="12" fill="#475569" text-anchor="middle">
+    <text x="91" y="272">50°C</text><text x="246" y="272">100°C</text><text x="401" y="272">150°C</text><text x="556" y="272">200°C</text><text x="680" y="272">240°C</text>
+  </g>
+  <!-- egg white sets 60-65 -->
+  <rect x="122" y="212" width="16" height="30" fill="#facc15"/>
+  <text x="130" y="200" font-size="13" fill="#0f172a" text-anchor="middle">흰자가 굳기 시작</text>
+  <text x="130" y="184" font-size="12" fill="#475569" text-anchor="middle">60~65°C</text>
+  <!-- fried egg 120 -->
+  <rect x="302" y="212" width="12" height="30" fill="#f59e0b"/>
+  <text x="308" y="200" font-size="13" fill="#0f172a" text-anchor="middle">부드러운 계란 프라이</text>
+  <text x="308" y="184" font-size="12" fill="#475569" text-anchor="middle">약 120°C</text>
+  <!-- leidenfrost 150-193 -->
+  <rect x="401" y="212" width="133" height="30" fill="#38bdf8"/>
+  <text x="467" y="150" font-size="13" fill="#0f172a" text-anchor="middle">물방울이 구르기 시작</text>
+  <text x="467" y="134" font-size="12" fill="#475569" text-anchor="middle">약 150~190°C</text>
+  <line x1="467" y1="156" x2="467" y2="210" stroke="#64748b" stroke-dasharray="3 3"/>
+  <!-- EVOO smoke 177-210 -->
+  <rect x="485" y="96" width="102" height="14" fill="#84cc16"/>
+  <text x="536" y="86" font-size="13" fill="#0f172a" text-anchor="middle">엑스트라 버진 올리브유 발연점</text>
+  <text x="536" y="70" font-size="12" fill="#475569" text-anchor="middle">약 177~210°C</text>
+  <text x="360" y="302" font-size="12" fill="#475569" text-anchor="middle">물방울 테스트를 통과한 팬은 계란에 알맞은 온도보다 30~70°C 뜨겁다.</text>
+</svg>

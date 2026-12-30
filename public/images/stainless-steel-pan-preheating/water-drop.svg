@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" font-family="-apple-system, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <rect width="720" height="330" rx="12" fill="#f8fafc"/>
+  <g font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">
+    <text x="125" y="40">100°C 아래</text>
+    <text x="360" y="40">100°C를 조금 넘었을 때</text>
+    <text x="595" y="40">약 150~190°C 이상</text>
+  </g>
+  <!-- pan surfaces -->
+  <g>
+    <rect x="30" y="200" width="190" height="26" fill="#94a3b8"/>
+    <rect x="265" y="200" width="190" height="26" fill="#94a3b8"/>
+    <rect x="500" y="200" width="190" height="26" fill="#94a3b8"/>
+  </g>
+  <!-- 1: spread -->
+  <path d="M65 200 Q125 168 185 200 Z" fill="#38bdf8"/>
+  <!-- 2: boiling on contact -->
+  <path d="M310 200 Q360 150 410 200 Z" fill="#38bdf8"/>
+  <g fill="#f8fafc" stroke="#0284c7" stroke-width="1.5">
+    <circle cx="340" cy="192" r="5"/><circle cx="358" cy="186" r="6"/><circle cx="378" cy="192" r="5"/>
+  </g>
+  <g stroke="#64748b" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M335 150 q-6 -10 0 -20"/><path d="M360 140 q-6 -10 0 -20"/><path d="M385 150 q-6 -10 0 -20"/>
+  </g>
+  <!-- 3: leidenfrost -->
+  <ellipse cx="595" cy="160" rx="40" ry="32" fill="#38bdf8"/>
+  <rect x="545" y="192" width="100" height="8" fill="#e2e8f0" stroke="#64748b" stroke-dasharray="3 3"/>
+  <line x1="528" y1="196" x2="543" y2="196" stroke="#0f172a"/>
+  <text x="524" y="190" font-size="12" fill="#0f172a" text-anchor="end">증기층</text>
+  <text x="524" y="206" font-size="12" fill="#0f172a" text-anchor="end">약 0.1mm</text>
+  <g font-size="14" fill="#0f172a" text-anchor="middle">
+    <text x="125" y="258">퍼져서 천천히 마른다</text>
+    <text x="360" y="258">금속에 닿은 채 끓는다</text>
+    <text x="360" y="280">치익 소리가 나고 금방 사라진다</text>
+    <text x="595" y="258">증기 위에 떠서 구른다</text>
+    <text x="595" y="280">금속에 닿지 않아 오래 남는다</text>
+  </g>
+  <text x="360" y="314" font-size="12" fill="#475569" text-anchor="middle">세 번째가 라이덴프로스트 효과다. 온도는 표면 상태에 따라 달라지는 어림값이다.</text>
+</svg>
