@@ -203,7 +203,7 @@ const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
         </div>
 
         {/* heroImage 는 목록 썸네일 용도로만 사용 — 본문 상단에는 렌더하지 않음 */}
-        <div class="prose prose-slate dark:prose-invert max-w-none prose-headings:scroll-mt-20 prose-a:text-(--color-accent) prose-a:no-underline hover:prose-a:underline prose-code:before:hidden prose-code:after:hidden prose-code:bg-slate-100 dark:prose-code:bg-slate-800 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-normal prose-img:rounded-lg">
+        <div class="prose prose-slate dark:prose-invert max-w-none prose-headings:scroll-mt-20 prose-a:text-(--color-accent) prose-a:no-underline prose-a:hover:underline prose-code:before:hidden prose-code:after:hidden prose-code:bg-slate-100 dark:prose-code:bg-slate-800 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-normal prose-img:rounded-lg">
           <slot />
         </div>
 
