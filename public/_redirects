@@ -2,13 +2,26 @@
 # 요청은 percent-encoded 형태로 들어오므로 인코딩/디코딩 둘 다 등록
 /aws%ec%97%90-wordpress-%eb%b8%94%eb%a1%9c%ea%b7%b8-%ea%b5%ac%ec%b6%95%ed%95%98%ea%b8%b0feat-docker-cloudflare/ /aws-wordpress-blog-setup-docker-cloudflare/ 301
 /aws에-wordpress-블로그-구축하기feat-docker-cloudflare/ /aws-wordpress-blog-setup-docker-cloudflare/ 301
+# 구글봇은 대문자 hex 로 요청한다 (서치콘솔 404 로 잡힌 형태)
+/aws%EC%97%90-wordpress-%EB%B8%94%EB%A1%9C%EA%B7%B8-%EA%B5%AC%EC%B6%95%ED%95%98%EA%B8%B0feat-docker-cloudflare/ /aws-wordpress-blog-setup-docker-cloudflare/ 301
 
 # 워드프레스 시절 분류 경로 → 새 경로 (도메인 컷오버 대비)
 /category/tech/ /tech/ 301
 /category/life/ /life/ 301
 /category/tech /tech/ 301
 /category/life /life/ 301
-/tag/* /tags/:splat 301
+# 워프에서 slug 가 -2 로 붙었던 태그
+/tag/spring-boot-2/ /tags/spring-boot/ 301
+
+# 워프 피드 경로
+/feed/ /rss.xml 301
 
 # 워프(Yoast) 사이트맵 경로(_) → Astro 사이트맵(-). 서치콘솔 등록된 옛 URL 보존
 /sitemap_index.xml /sitemap-index.xml 301
+
+# ── 여기부터 동적 규칙(*, :이름). Cloudflare 는 정적 규칙을 동적 규칙보다 위에 두라고 한다 ──
+/category/tech/page/* /tech/ 301
+/category/life/page/* /life/ 301
+/tag/* /tags/:splat 301
+# 글별 댓글 피드(/<slug>/feed/)는 글 본문으로
+/:slug/feed/ /:slug/ 301
